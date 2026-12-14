@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد ملصقات الباركود</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;--acc:#0d9488;--acc2:#0f766e;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",Tahoma,Arial,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:#fff}
+header.top h1{font-size:17px;margin:0;margin-inline-end:auto;display:flex;align-items:center;gap:8px}
+header.top h1 svg{width:22px;height:22px}
+.btn{border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#334155;color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(1.15)}
+.btn.pri{background:var(--acc)}
+.btn.pri:hover{background:var(--acc2);filter:none}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:12.5px;font-weight:600}
+main{flex:1;min-height:0;display:grid;grid-template-columns:410px 1fr}
+aside{overflow:auto;padding:12px;border-inline-start:1px solid var(--line);background:var(--bg);order:2}
+#stage{overflow:auto;padding:0 16px 24px;order:1;position:relative}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary .n{background:var(--acc);color:#fff;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px}
+summary::after{content:"▾";margin-inline-start:auto;color:var(--mut)}
+details[open] summary::after{content:"▴"}
+.body{padding:4px 14px 14px;display:grid;gap:9px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+label.f{display:grid;gap:3px;font-size:12.5px;color:var(--mut)}
+label.f span{font-weight:600}
+.inw{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.inw input,.inw select{border:0;outline:0;padding:7px 8px;width:100%;min-width:0;background:transparent;color:var(--ink);direction:ltr;text-align:right}
+.inw select{direction:rtl}
+.inw i{font-style:normal;color:var(--mut);padding:0 8px;font-size:12px}
+.inw:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px #0d948833}
+.ck{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px}
+.ck input{width:17px;height:17px;accent-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--acc);color:var(--acc2)}
+.hint{font-size:12px;color:var(--mut);line-height:1.6}
+.stat{font-size:12.5px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:8px 10px;line-height:1.7}
+.stat.warn{background:#fffbeb;border-color:#fcd34d;color:var(--warn)}
+.stat.bad{background:#fef2f2;border-color:#fecaca;color:var(--bad)}
+.tbl{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tbl table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{position:sticky;top:0;background:#f8fafc;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut)}
+.tbl td{padding:4px 8px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.tbl td.c{direction:ltr;text-align:right;color:var(--mut);font-family:Consolas,monospace;font-size:12px}
+.tbl input[type=number]{width:58px;border:1px solid var(--line);border-radius:6px;padding:3px 5px;direction:ltr}
+.tbl input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
+.tbl .nm{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toolbar .grow{margin-inline-end:auto}
+.toolbar input[type=range]{width:130px;accent-color:var(--acc)}
+.toolbar .z{font-size:12.5px;color:var(--mut);min-width:38px;direction:ltr}
+#pages{transform-origin:top center}
+.pgno{width:210mm;margin:0 auto 6px;font-size:12px;color:var(--mut)}
+.sheet{width:210mm;height:297mm;background:#fff;margin:0 auto 22px;box-shadow:0 2px 14px #0f172a26;overflow:hidden;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.grid{display:grid;width:100%;height:100%}
+.empty{max-width:480px;margin:70px auto;text-align:center;background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:34px 24px}
+.empty h2{margin:0 0 8px;font-size:18px}
+.empty p{color:var(--mut);line-height:1.8;margin:0 0 16px}
+/* ===== الملصق ===== */
+.lb{direction:ltr;display:flex;flex-direction:column;justify-content:center;overflow:hidden;font-family:"Segoe UI",Tahoma,Arial,"Noto Naskh Arabic",sans-serif;color:#000;background:#fff;min-width:0;min-height:0}
+.lb.bd{border:.15mm dashed #9ca3af}
+.lb .hd,.lb .ft{display:flex;align-items:center;gap:1mm;min-height:0}
+.lb .nm{flex:1;min-width:0;text-align:center;font-weight:700;line-height:1.15;font-size:var(--fn);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--nl);unicode-bidi:plaintext}
+.lb .ex{text-align:center;font-size:var(--fe);color:#222;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.lb .bc{display:flex;justify-content:center;flex:0 1 auto;min-height:3mm}
+.lb .bc svg{display:block;height:100%}
+.lb .code{text-align:center;font-family:"Courier New",Consolas,monospace;font-size:var(--fc);letter-spacing:.12em;line-height:1.1;font-weight:600}
+.lb .pr{flex:1;min-width:0;text-align:center;font-weight:800;font-size:var(--fp);line-height:1.15;white-space:nowrap}
+.lb .usd{flex:none;font-weight:800;font-size:var(--fu);line-height:1;padding:.7mm 1.6mm;border-radius:1mm;white-space:nowrap;direction:ltr}
+.lb .usd.solid{background:#000;color:#fff}
+.lb .usd.outline{border:.35mm solid #000;background:#fff;color:#000}
+.lb .usd.soft{background:#e5e7eb;color:#000;border:.2mm solid #000}
+.lb .bad{text-align:center;color:#b91c1c;font-size:7pt}
+@media (max-width:900px){main{grid-template-columns:1fr;display:block}aside{border:0}#stage{min-height:70vh}}
+@page{size:A4 portrait;margin:0}
+@media print{
+ html,body{height:auto;background:#fff;display:block}
+ header.top,aside,.toolbar,.pgno,.empty{display:none!important}
+ main{display:block}
+ #stage{padding:0;overflow:visible}
+ #pages{zoom:1!important;transform:none!important}
+ .sheet{box-shadow:none;margin:0;height:296.4mm;break-after:page;page-break-after:always}
+ .sheet:last-child{break-after:auto;page-break-after:auto}
+}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;z-index:99;opacity:0;pointer-events:none;transition:.25s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14" stroke-linecap="round"/></svg>مولّد ملصقات الباركود</h1>
+ <label class="btn" for="file">📂 رفع ملف Excel / CSV</label>
+ <input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden>
+ <button class="btn" id="demo">بيانات تجريبية</button>
+ <button class="btn" id="reset">إعادة ضبط الإعدادات</button>
+ <button class="btn pri" id="print">🖨️ طباعة</button>
+</header>
+<main>
+<aside>
+ <details open><summary><span class="n">1</span>الملف والأعمدة</summary>
+  <div class="body">
+   <div id="fileInfo" class="hint">لم يتم رفع ملف بعد.</div>
+   <div class="row2">
+    <label class="f"><span>الورقة (Sheet)</span><div class="inw"><select id="sheet"></select></div></label>
+    <label class="f"><span>رقم صف العناوين</span><div class="inw"><input type="number" min="1" step="1" id="hdr" data-p="hdr" data-t="n"></div></label>
+   </div>
+   <div id="maps" class="row2"></div>
+   <div class="hint">لا يتم ملء أي عمود تلقائياً: اختر أنت الأعمدة بنفسك. اختياراتك تُحفظ وتعود كما هي عند رفع ملف بنفس أسماء الأعمدة.</div>
+  </div></details>
+
+ <details open><summary><span class="n">2</span>المواد والكميات</summary>
+  <div class="body">
+   <div class="row2">
+    <label class="f"><span>عدد النسخ لكل باركود</span><div class="inw"><input type="number" min="0" step="1" data-p="copies" data-t="n"></div></label>
+    <div style="display:flex;align-items:flex-end"><button class="btn ghost sm" id="applyAll" style="width:100%;justify-content:center">تطبيق على الكل</button></div>
+   </div>
+   <label class="ck"><input type="checkbox" data-p="useQty"><span>استخدام عمود "الكمية" من الملف كعدد للنسخ</span></label>
+   <div class="inw"><input id="q" placeholder="🔍 بحث بالاسم أو الباركود"></div>
+   <div class="chips">
+    <button class="chip" id="selAll">تحديد الظاهر</button>
+    <button class="chip" id="selNone">إلغاء تحديد الظاهر</button>
+   </div>
+   <div class="tbl"><table><thead><tr><th></th><th>المادة</th><th>الباركود</th><th>النسخ</th></tr></thead><tbody id="tb"></tbody></table></div>
+   <div class="hint" id="listInfo"></div>
+  </div></details>
+
+ <details open><summary><span class="n">3</span>ما يظهر على الملصق</summary>
+  <div class="body" id="s3"></div></details>
+
+ <details open><summary><span class="n">4</span>الحجم والتخطيط (A4)</summary>
+  <div class="body" id="s4"></div></details>
+
+ <details open><summary><span class="n">5</span>زاوية الدولار</summary>
+  <div class="body" id="s5"></div></details>
+</aside>
+
+<section id="stage">
+ <div class="toolbar">
+  <div class="stat grow" id="stats">—</div>
+  <button class="btn ghost sm" id="fit">ملاءمة</button>
+  <input type="range" id="zoom" min="30" max="150" value="70">
+  <span class="z" id="zv">70%</span>
+ </div>
+ <div id="pages"></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='bcLabels.v1';
+
+/*ENC*/
+const P128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
+function bits128(t){
+  let codes=[];
+  if(/^\d{4,}$/.test(t)&&t.length%2===0){codes=[105];for(let i=0;i<t.length;i+=2)codes.push(+t.substr(i,2));}
+  else{codes=[104];for(const ch of t){const c=ch.charCodeAt(0);if(c<32||c>126)return null;codes.push(c-32);}}
+  let sum=codes[0];for(let i=1;i<codes.length;i++)sum+=codes[i]*i;
+  codes.push(sum%103,106);
+  return codes.map(c=>{let s='',bar=1;for(const d of P128[c]){s+=(bar?'1':'0').repeat(+d);bar^=1;}return s;}).join('');
+}
+const EL=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const ER=EL.map(s=>[...s].map(b=>b^1).join(''));
+const EG=ER.map(s=>[...s].reverse().join(''));
+const EP=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function eanOk(t){if(!/^\d{13}$/.test(t))return false;let s=0;for(let i=0;i<12;i++)s+=+t[i]*(i%2?3:1);return (10-s%10)%10===+t[12];}
+function bitsEAN(t){let b='101';const p=EP[+t[0]];for(let i=1;i<=6;i++)b+=(p[i-1]==='L'?EL:EG)[+t[i]];b+='01010';for(let i=7;i<=12;i++)b+=ER[+t[i]];return b+'101';}
+/*ENDENC*/
+
+const DEF={
+ hdr:1,
+ map:{barcode:'',name:'',price:'',usd:'',extra:'',qty:''},
+ show:{name:true,code:true,price:true,usd:true,extra:false},
+ copies:1,useQty:false,codeType:'auto',padLen:0,nameLines:2,priceSuffix:'ل.س',priceDec:0,
+ L:{w:63.5,h:38.1,gx:0,gy:0,mt:0,mr:0,mb:0,ml:0,pad:1.2,bh:14,bw:92,center:true,border:true},
+ F:{name:9,price:11,code:8,extra:7,usd:10},
+ U:{mode:'col',rate:12000,dec:2,sym:'$',pos:'tr',style:'solid'}
+};
+const merge=(d,s)=>{const o=Array.isArray(d)?[...d]:{...d};if(s&&typeof s==='object')for(const k in d){if(k in s){o[k]=(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))?merge(d[k],s[k]):s[k];}}return o;};
+let CFG;
+function load(){try{CFG=merge(DEF,JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){CFG=merge(DEF,null);}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(CFG));}catch(e){}}
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const setP=(o,p,v)=>{const ks=p.split('.');const l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=v;};
+load();
+
+/* ===== بناء الحقول ===== */
+const F=(p,label,o={})=>{
+ const t=o.t||'n';
+ if(t==='c')return `<label class="ck"><input type="checkbox" data-p="${p}"><span>${label}</span></label>`;
+ if(t==='s')return `<label class="f"><span>${label}</span><div class="inw"><select data-p="${p}" data-t="s">${o.opts.map(([v,x])=>`<option value="${v}">${x}</option>`).join('')}</select></div></label>`;
+ if(t==='x')return `<label class="f"><span>${label}</span><div class="inw"><input data-p="${p}" data-t="x"></div></label>`;
+ return `<label class="f"><span>${label}</span><div class="inw"><input type="number" data-p="${p}" data-t="n" step="${o.step||0.1}" min="${o.min??0}"${o.max?` max="${o.max}"`:''}>${o.u?`<i>${o.u}</i>`:''}</div></label>`;
+};
+$('#s3').innerHTML=
+ F('show.name','اسم المادة',{t:'c'})+F('show.code','رقم الباركود (تحت الخطوط)',{t:'c'})+F('show.price','السعر بالليرة',{t:'c'})+
+ F('show.usd','السعر بالدولار (في الزاوية)',{t:'c'})+F('show.extra','حقل إضافي (مثلاً الموديل / الماركة)',{t:'c'})+
+ `<div class="row2">`+F('nameLines','أسطر الاسم',{t:'s',opts:[[1,'سطر واحد'],[2,'سطران'],[3,'3 أسطر']]})+
+ F('codeType','نوع الباركود',{t:'s',opts:[['auto','تلقائي (EAN-13 / Code128)'],['c128','Code128 دائماً']]})+`</div>`+
+ `<div class="row3">`+F('priceSuffix','رمز العملة',{t:'x'})+F('priceDec','الكسور',{t:'s',opts:[[0,'0'],[1,'1'],[2,'2']]})+F('padLen','أصفار للباركود',{step:1,min:0,max:20})+`</div>`+
+ `<div class="hint">"أصفار للباركود": إذا أكل الإكسل الأصفار من بداية الباركود، اكتب الطول الكامل (مثلاً 13) لإكمالها.</div>`;
+$('#s4').innerHTML=
+ `<div class="chips" id="presets">
+   <button class="chip" data-pre="70,37">24 ملصق (3×8)</button>
+   <button class="chip" data-pre="63.5,38.1">21 ملصق (3×7)</button>
+   <button class="chip" data-pre="52.5,29.7">40 ملصق (4×10)</button>
+   <button class="chip" data-pre="38.1,21.2">65 ملصق (5×13)</button>
+   <button class="chip" data-pre="99.1,38.1">14 ملصق (2×7)</button>
+   <button class="chip" data-pre="99.1,67.7">8 ملصقات (2×4)</button></div>`+
+ `<div class="row2">`+F('L.w','عرض الملصق',{u:'mm'})+F('L.h','ارتفاع الملصق',{u:'mm'})+`</div>`+
+ `<div class="row2">`+F('L.gx','فراغ أفقي بين الملصقات',{u:'mm'})+F('L.gy','فراغ عمودي بين الملصقات',{u:'mm'})+`</div>`+
+ `<div class="row2">`+F('L.mt','هامش الصفحة أعلى',{u:'mm'})+F('L.mb','هامش الصفحة أسفل',{u:'mm'})+F('L.mr','هامش الصفحة يمين',{u:'mm'})+F('L.ml','هامش الصفحة يسار',{u:'mm'})+`</div>`+
+ `<div class="row3">`+F('L.pad','هامش داخلي',{u:'mm'})+F('L.bh','ارتفاع الباركود',{u:'mm'})+F('L.bw','عرض الباركود',{u:'%',step:1,max:100,min:30})+`</div>`+
+ `<div class="row3">`+F('F.name','خط الاسم',{u:'pt'})+F('F.price','خط السعر',{u:'pt'})+F('F.code','خط الرقم',{u:'pt'})+`</div>`+
+ F('F.extra','خط الحقل الإضافي',{u:'pt'})+
+ F('L.center','توسيط الملصقات في الصفحة',{t:'c'})+F('L.border','إطار متقطع للقص',{t:'c'})+
+ `<div class="stat" id="layStat"></div>
+  <div class="hint">عند الطباعة: اختر الحجم A4 ، المقياس 100% (Actual size)، والهوامش None. كل ملصق يُوضع كاملاً داخل صفحة واحدة ولا ينقسم بين صفحتين أبداً.</div>`;
+$('#s5').innerHTML=
+ `<div class="row2">`+F('U.mode','مصدر السعر بالدولار',{t:'s',opts:[['rate','تحويل من السعر بالليرة'],['col','من عمود في الملف']]})+F('U.rate','سعر الصرف (ليرة لكل 1$)',{step:1,min:0})+`</div>`+
+ `<div class="row3">`+F('U.pos','مكان الزاوية',{t:'s',opts:[['tr','أعلى اليمين'],['tl','أعلى اليسار'],['br','أسفل اليمين'],['bl','أسفل اليسار']]})+
+ F('U.style','الشكل',{t:'s',opts:[['solid','أسود مملوء'],['outline','إطار'],['soft','رمادي']]})+F('U.dec','الكسور',{t:'s',opts:[[0,'0'],[1,'1'],[2,'2']]})+`</div>`+
+ `<div class="row2">`+F('U.sym','الرمز',{t:'x'})+F('F.usd','حجم خط الدولار',{u:'pt'})+`</div>`;
+
+function syncInputs(){$$('[data-p]').forEach(el=>{const v=getP(CFG,el.dataset.p);if(v===undefined)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v;});}
+
+/* ===== البيانات ===== */
+let S={aoa:[],headers:[],rows:[],sel:[],qty:{},wb:null,file:''};
+let MAPIDX={barcode:'',name:'',price:'',usd:'',extra:'',qty:''};
+const MAPS=[['barcode','عمود الباركود'],['name','عمود الاسم'],['price','عمود السعر (ليرة)'],['usd','عمود السعر ($)'],['extra','عمود إضافي'],['qty','عمود الكمية']];
+const GUESS={barcode:['barcode','باركود','بار كود','كود','code','رمز'],name:['name','الاسم','اسم','المادة','مادة','item','product','وصف','بيان','description'],price:['price','سعر','السعر','مبيع'],usd:['usd','دولار','$','dollar'],extra:[],qty:['qty','quantity','كمية','الكمية','عدد','copies','نسخ']};
+function guess(key){
+ const g=GUESS[key];if(!g.length)return '';
+ const h=S.headers.map(x=>x.toLowerCase());
+ for(const w of g){const i=h.findIndex((x,ix)=>x.includes(w)&&(key==='usd'||!GUESS.usd.some(u=>x.includes(u)))&&!Object.entries(MAPIDX).some(([k,v])=>k!==key&&v===String(ix)&&k!=='extra'&&false));if(i>=0)return String(i);}
+ return '';
+}
+function autoMap(){
+ MAPIDX={barcode:'',name:'',price:'',usd:'',extra:'',qty:''};
+ for(const [k] of MAPS){
+  const nm=CFG.map[k];const i=nm?S.headers.indexOf(nm):-1;
+  MAPIDX[k]=i>=0?String(i):'';
+ }
+ buildMaps();
+}
+function buildMaps(){
+ $('#maps').innerHTML=MAPS.map(([k,l])=>`<label class="f"><span>${l}</span><div class="inw"><select data-m="${k}"><option value="">— اختر العمود —</option>${S.headers.map((h,i)=>`<option value="${i}"${MAPIDX[k]===String(i)?' selected':''}>${esc(h)}</option>`).join('')}</select></div></label>`).join('');
+}
+document.addEventListener('change',e=>{const k=e.target.dataset?.m;if(!k)return;MAPIDX[k]=e.target.value;CFG.map[k]=e.target.value===''?'':S.headers[+e.target.value];save();renderList();refresh();});
+
+function parseCSV(t){
+ t=t.replace(/^\uFEFF/,'');const first=t.split(/\r?\n/)[0]||'';
+ const d=[['\t',(first.match(/\t/g)||[]).length],[';',(first.match(/;/g)||[]).length],[',',(first.match(/,/g)||[]).length]].sort((a,b)=>b[1]-a[1])[0][0];
+ const out=[];let row=[],cur='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
+  else if(c==='"')q=true;else if(c===d){row.push(cur);cur='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cur);out.push(row);row=[];cur='';}
+  else cur+=c;}
+ if(cur!==''||row.length){row.push(cur);out.push(row);}
+ return out;
+}
+function setTable(aoa){
+ S.aoa=aoa;const h=Math.max(1,CFG.hdr|0)-1;
+ S.headers=(aoa[h]||[]).map((x,i)=>String(x).trim()||('عمود '+(i+1)));
+ S.rows=aoa.slice(h+1).filter(r=>r.some(c=>String(c).trim()!==''));
+ S.sel=S.rows.map(()=>true);S.qty={};
+ autoMap();renderList();refresh();
+ $('#fileInfo').textContent=`${S.file||'بيانات'} — ${S.rows.length} صف`;
+}
+function applySheet(){
+ const ws=S.wb.Sheets[$('#sheet').value];
+ setTable(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}));
+}
+$('#sheet').onchange=()=>S.wb&&applySheet();
+$('#hdr').addEventListener('change',()=>{if(S.aoa.length)setTable(S.aoa);});
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;S.file=f.name;
+ const ext=f.name.split('.').pop().toLowerCase();
+ try{
+  if(ext==='csv'||ext==='txt'){S.wb=null;$('#sheet').innerHTML='';setTable(parseCSV(await f.text()));}
+  else{
+   if(!window.XLSX){toast('تعذّر تحميل مكتبة Excel (تحتاج إنترنت). جرّب حفظ الملف كـ CSV.');return;}
+   S.wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+   $('#sheet').innerHTML=S.wb.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('');
+   applySheet();
+  }
+  toast('تم تحميل الملف ✓');
+ }catch(err){toast('تعذّرت قراءة الملف');console.error(err);}
+ e.target.value='';
+};
+$('#demo').onclick=()=>{
+ const ean=b=>{let s=0;for(let i=0;i<12;i++)s+=+b[i]*(i%2?3:1);return b+((10-s%10)%10);};
+ const it=[['ماكينة قهوة اسبريسو','628100000001',1250000,1],['خلاط يدوي 600 واط','628100000002',385000,2],['طقم أكواب زجاج 6 قطع','628100000003',92000,3],['مكواة بخار','628100000004',310000,1],['مقلاة هوائية 5 لتر','628100000005',1450000,1],['غلاية كهربائية 1.8 لتر','628100000006',225000,2],['سخان مياه صغير','628100000007',670000,1],['مجموعة أواني طبخ','628100000008',1980000,1]];
+ const aoa=[['الباركود','اسم المادة','السعر','الكمية','الماركة']];
+ it.forEach((r,i)=>aoa.push([ean(r[1]),r[0],r[2],r[3],['Kojak','Home','Pro','Plus'][i%4]]));
+ aoa.push(['KH-2024-A','مادة بباركود نصي',45000,1,'']);
+ S.file='بيانات تجريبية';S.wb=null;$('#sheet').innerHTML='';setTable(aoa);
+ MAPIDX={barcode:'0',name:'1',price:'2',usd:'',extra:'4',qty:'3'};buildMaps();renderList();refresh();
+};
+
+/* ===== قيم الخلايا ===== */
+const AR='٠١٢٣٤٥٦٧٨٩';
+function num(v){
+ if(typeof v==='number')return Number.isFinite(v)?v:null;
+ let s=String(v??'').replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[٬,\s]/g,'').replace(/٫/g,'.').replace(/[^\d.\-]/g,'');
+ if(s===''||s==='-'||s==='.')return null;const n=parseFloat(s);return Number.isFinite(n)?n:null;
+}
+const cell=(i,k)=>{const c=MAPIDX[k];return (c===''||c==null)?'':(S.rows[i][+c]??'');};
+function codeOf(i){
+ let v=cell(i,'barcode');if(typeof v==='number'&&Number.isFinite(v))v=Number.isInteger(v)?v.toFixed(0):String(v);
+ v=String(v).trim().replace(/\s+/g,'');
+ if(CFG.padLen>0&&/^\d+$/.test(v))v=v.padStart(CFG.padLen,'0');
+ return v;
+}
+function priceText(i){
+ const v=cell(i,'price');const n=num(v);if(n==null)return esc(v);
+ return n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:+CFG.priceDec})+(CFG.priceSuffix?' '+esc(CFG.priceSuffix):'');
+}
+function usdText(i){
+ const U=CFG.U;let n=null;
+ if(U.mode==='col')n=num(cell(i,'usd'));else{const p=num(cell(i,'price'));if(p!=null&&U.rate>0)n=p/U.rate;}
+ if(n==null||!Number.isFinite(n))return '';
+ return (U.sym||'')+n.toLocaleString('en-US',{minimumFractionDigits:+U.dec,maximumFractionDigits:+U.dec});
+}
+function countOf(i){
+ if(S.qty[i]!=null)return S.qty[i];
+ if(CFG.useQty&&MAPIDX.qty!==''){const n=num(cell(i,'qty'));if(n!=null&&n>=0)return Math.round(n);}
+ return Math.max(0,Math.round(+CFG.copies||0));
+}
+
+/* ===== رسم الباركود ===== */
+const svgCache=new Map();let maxN=0;
+function svgFor(code){
+ const key=CFG.codeType+'|'+code;if(svgCache.has(key))return svgCache.get(key);
+ let bits=(CFG.codeType==='auto'&&eanOk(code))?bitsEAN(code):bits128(code);
+ let r=null;
+ if(bits){bits='0'.repeat(10)+bits+'0'.repeat(10);let d='',i=0;
+  while(i<bits.length){if(bits[i]==='1'){let j=i;while(bits[j]==='1')j++;d+=`M${i} 0h${j-i}v1h-${j-i}z`;i=j;}else i++;}
+  r={n:bits.length,svg:`<svg viewBox="0 0 ${bits.length} 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:${CFG.L.bw}%"><path d="${d}"/></svg>`};}
+ svgCache.set(key,r);return r;
+}
+function labelHTML(i){
+ const code=codeOf(i),bc=code?svgFor(code):null;
+ if(bc)maxN=Math.max(maxN,bc.n);
+ const U=CFG.U,top=U.pos[0]==='t',right=U.pos[1]==='r';
+ const usd=CFG.show.usd?usdText(i):'';
+ const badge=usd?`<div class="usd ${U.style}">${esc(usd)}</div>`:'';
+ const name=CFG.show.name?esc(cell(i,'name')):'';
+ const pr=CFG.show.price?priceText(i):'';
+ const ex=CFG.show.extra?esc(cell(i,'extra')):'';
+ const row=(cls,mid,isTop)=>{const b=(top===isTop)?badge:'';if(!mid&&!b)return '';return `<div class="${isTop?'hd':'ft'}">${right?'':b}<div class="${cls}">${mid}</div>${right?b:''}</div>`;};
+ let h=row('nm',name,true);
+ if(ex)h+=`<div class="ex">${ex}</div>`;
+ h+=bc?`<div class="bc" style="height:${CFG.L.bh}mm">${bc.svg}</div>`:(code?`<div class="bad">باركود غير صالح</div>`:'');
+ if(CFG.show.code&&code)h+=`<div class="code">${esc(code)}</div>`;
+ h+=row('pr',pr,false);
+ return `<div class="lb${CFG.L.border?' bd':''}" style="padding:${CFG.L.pad}mm">${h}</div>`;
+}
+
+/* ===== المعاينة ===== */
+function geom(){
+ const L=CFG.L,e=1e-6;
+ const cols=Math.floor((210-L.ml-L.mr+L.gx)/(L.w+L.gx)+e),rows=Math.floor((297-L.mt-L.mb+L.gy)/(L.h+L.gy)+e);
+ return {cols:Math.max(0,cols),rows:Math.max(0,rows)};
+}
+function renderPreview(){
+ const L=CFG.L,{cols,rows}=geom(),per=cols*rows,box=$('#pages'),st=$('#stats'),ls=$('#layStat');
+ maxN=0;
+ box.style.setProperty('--fn',CFG.F.name+'pt');box.style.setProperty('--fp',CFG.F.price+'pt');box.style.setProperty('--fc',CFG.F.code+'pt');box.style.setProperty('--fe',CFG.F.extra+'pt');box.style.setProperty('--fu',CFG.F.usd+'pt');box.style.setProperty('--nl',CFG.nameLines);
+ if(per<1){const m='حجم الملصق أكبر من الصفحة — صغّر العرض أو الارتفاع.';st.className='stat bad';st.textContent=m;ls.className='stat bad';ls.textContent=m;box.innerHTML='';return;}
+ if(S.rows.length&&MAPIDX.barcode===''){box.innerHTML=`<div class="empty"><h2>اختر عمود الباركود</h2><p>تم تحميل الملف (${S.rows.length} صف). اختر الأعمدة من القسم 1 على اليمين: الباركود، الاسم، السعر…</p></div>`;st.className='stat grow';st.textContent=`${cols}×${rows} = ${per} ملصق في الصفحة`;ls.className='stat';ls.textContent=st.textContent;return;}
+ const labels=[];S.rows.forEach((_,i)=>{if(S.sel[i]){const c=countOf(i);for(let k=0;k<c;k++)labels.push(i);}});
+ if(!labels.length){
+  box.innerHTML=`<div class="empty"><h2>${S.rows.length?'لا توجد ملصقات للطباعة':'ابدأ برفع ملف الإكسل'}</h2><p>${S.rows.length?'حدّد مادة واحدة على الأقل وتأكد أن عدد النسخ أكبر من صفر.':'ارفع ملف Excel أو CSV يحتوي الباركود والاسم والسعر، أو جرّب البيانات التجريبية لترى الشكل.'}</p>${S.rows.length?'':'<button class="btn pri" onclick="document.getElementById(\'demo\').click()">جرّب بيانات تجريبية</button>'}</div>`;
+  st.className='stat grow';st.textContent=`${cols}×${rows} = ${per} ملصق في الصفحة`;ls.className='stat';ls.textContent=st.textContent;return;
+ }
+ const cache={},pages=Math.ceil(labels.length/per);let html='';
+ for(let p=0;p<pages;p++){
+  let inner='';for(const i of labels.slice(p*per,(p+1)*per))inner+=cache[i]??(cache[i]=labelHTML(i));
+  const jc=L.center?'center':'start';
+  html+=`<div class="pgno">صفحة ${p+1} من ${pages}</div><div class="sheet" style="padding:${L.mt}mm ${L.mr}mm ${L.mb}mm ${L.ml}mm"><div class="grid" style="grid-template-columns:repeat(${cols},${L.w}mm);grid-template-rows:repeat(${rows},${L.h}mm);gap:${L.gy}mm ${L.gx}mm;justify-content:${jc};align-content:${jc}">${inner}</div></div>`;
+ }
+ box.innerHTML=html;
+ let t=`${cols}×${rows} = ${per} في الصفحة · ${labels.length} ملصق · ${pages} صفحة`,cls='stat grow',extra='';
+ if(maxN){const mm=(L.w-2*L.pad)*(L.bw/100)/maxN;extra=` · أصغر خط ≈ ${mm.toFixed(2)}mm`;if(mm<0.19){cls='stat warn grow';extra+=' ⚠ ضيّق — قد لا يقرأه الماسح، كبّر عرض الباركود أو الملصق';}}
+ st.className=cls;st.textContent=t+extra;ls.className=cls.replace(' grow','');ls.textContent=t+extra;
+ applyZoom();
+}
+let autoFit=true;
+function applyZoom(){const z=+$('#zoom').value/100;$('#pages').style.zoom=z;$('#zv').textContent=Math.round(z*100)+'%';}
+function fitZoom(){const w=$('#stage').clientWidth-32;const z=Math.max(.3,Math.min(1.5,w/(210*3.7795)));$('#zoom').value=Math.round(z*100);autoFit=true;applyZoom();}
+$('#zoom').oninput=()=>{autoFit=false;applyZoom();};
+$('#fit').onclick=fitZoom;
+addEventListener('resize',()=>autoFit&&fitZoom());
+
+/* ===== قائمة المواد ===== */
+let shown=[];
+function rowText(i){return (String(cell(i,'name'))+' '+codeOf(i)).toLowerCase();}
+function renderList(){
+ const q=$('#q').value.trim().toLowerCase();shown=[];
+ for(let i=0;i<S.rows.length;i++)if(!q||rowText(i).includes(q))shown.push(i);
+ $('#tb').innerHTML=shown.slice(0,200).map(i=>`<tr><td><input type="checkbox" data-i="${i}"${S.sel[i]?' checked':''}></td><td class="nm" title="${esc(cell(i,'name'))}">${esc(cell(i,'name'))||'—'}</td><td class="c">${esc(codeOf(i))}</td><td><input type="number" min="0" step="1" data-q="${i}" value="${countOf(i)}"></td></tr>`).join('');
+ updateInfo();
+}
+function updateInfo(){
+ const n=S.sel.filter(Boolean).length;
+ $('#listInfo').textContent=S.rows.length?`المحدد: ${n} من ${S.rows.length} مادة`+(shown.length>200?` · يعرض أول 200 نتيجة فقط (استخدم البحث)`:''):'';
+}
+$('#tb').addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.i!=null){S.sel[+t.dataset.i]=t.checked;}
+ else if(t.dataset.q!=null){S.qty[+t.dataset.q]=Math.max(0,Math.round(+t.value||0));}
+ updateInfo();refresh();
+});
+$('#q').oninput=renderList;
+$('#selAll').onclick=()=>{shown.forEach(i=>S.sel[i]=true);renderList();refresh();};
+$('#selNone').onclick=()=>{shown.forEach(i=>S.sel[i]=false);renderList();refresh();};
+$('#applyAll').onclick=()=>{S.qty={};renderList();refresh();toast('تم تطبيق العدد على كل المواد');};
+
+/* ===== الإعدادات ===== */
+document.addEventListener('input',e=>{
+ const el=e.target,p=el.dataset?.p;if(!p)return;
+ const v=el.type==='checkbox'?el.checked:el.dataset.t==='n'?(el.value===''?0:+el.value):el.value;
+ setP(CFG,p,v);save();
+ if(p==='copies'||p==='useQty'||p==='padLen'||p==='hdr'&&false)renderList();
+ if(p==='padLen')svgCache.clear();
+ refresh();
+});
+$('#presets').addEventListener('click',e=>{
+ const b=e.target.closest('[data-pre]');if(!b)return;
+ const [w,h]=b.dataset.pre.split(',').map(Number);
+ Object.assign(CFG.L,{w,h,gx:0,gy:0,mt:0,mr:0,mb:0,ml:0,center:true});
+ save();syncInputs();refresh();
+});
+$('#reset').onclick=()=>{if(!confirm('إعادة كل الإعدادات إلى الوضع الافتراضي؟'))return;try{localStorage.removeItem(KEY);}catch(e){}load();syncInputs();svgCache.clear();if(S.headers.length)autoMap();renderList();refresh();toast('تمت إعادة الضبط');};
+$('#print').onclick=()=>{if(!$('.sheet')){toast('لا توجد ملصقات للطباعة بعد');return;}window.print();};
+
+let tm;function refresh(){svgCache.clear();clearTimeout(tm);tm=setTimeout(renderPreview,40);}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200);}
+
+syncInputs();renderList();renderPreview();fitZoom();
+</script>
+</body>
+</html>
